@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { BACKDROPS, HAIRS, HAIR_COLORS, OUTFITS, OUTFIT_COLORS, SKINS, STARTER, VIBES, randomLook } from '@/lib/look';
+import { FACES } from '@/lib/faces';
+import { BACKDROPS, HAIRS, HAIR_COLORS, OUTFITS, OUTFIT_COLORS, SKINS, STARTER, VIBES, pick, randomLook } from '@/lib/look';
 import type { Character, Draft, Look } from '@/lib/types';
 import { Avatar } from './Avatar';
 
@@ -30,7 +31,7 @@ function Colors({ label, options, value, onPick }: { label: string; options: str
 
 const named = (list: string[]): [string, string][] => list.map((v) => [v, v]);
 
-export function Designer({ start, onSave, onCancel, onDelete }: { start?: Character; onSave: (d: Draft) => Promise<void>; onCancel: () => void; onDelete?: () => Promise<void> }) {
+export function Designer({ faces, start, onSave, onCancel, onDelete }: { faces: boolean; start?: Character; onSave: (d: Draft) => Promise<void>; onCancel: () => void; onDelete?: () => Promise<void> }) {
   const [draft, setDraft] = useState<Draft>(start ?? STARTER);
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,8 +54,8 @@ export function Designer({ start, onSave, onCancel, onDelete }: { start?: Charac
   return (
     <form className="designer" onSubmit={(e) => { e.preventDefault(); void save(() => onSave(draft)); }}>
       <div className="preview">
-        <Avatar look={draft.look} label="Preview" />
-        <button type="button" onClick={() => setDraft((d) => ({ ...d, look: randomLook() }))}>Surprise me</button>
+        <Avatar who={draft} label="Preview" />
+        <button type="button" onClick={() => setDraft((d) => ({ ...d, look: randomLook(), face: d.face && pick(FACES).id }))}>Surprise me</button>
       </div>
       <div className="fields">
         <h1>{start ? `Edit ${start.name}` : 'Design someone'}</h1>
@@ -66,15 +67,27 @@ export function Designer({ start, onSave, onCancel, onDelete }: { start?: Charac
         <Pills label="Personality (up to 4)" options={named(VIBES)} value={draft.vibe} onPick={toggle} />
         <label>About them<textarea rows={3} maxLength={1500} placeholder="Runs a tiny bookshop in Ibadan and is always late" value={draft.about} onChange={(e) => set({ about: e.target.value })} /></label>
         <Pills label="Texts you first" options={[['shy', 'Rarely'], ['normal', 'Sometimes'], ['chatty', 'A lot']]} value={draft.chattiness} onPick={(chattiness) => set({ chattiness })} />
-        <Pills label="Voice" options={[[0.75, 'Low'], [1, 'Medium'], [1.3, 'High']]} value={draft.pitch} onPick={(pitch) => set({ pitch })} />
+        {!draft.face && <Pills label="Voice" options={[[0.75, 'Low'], [1, 'Medium'], [1.3, 'High']]} value={draft.pitch} onPick={(pitch) => set({ pitch })} />}
         <h2>Look</h2>
+        {(faces || draft.face) && <Pills label="Style" options={[['cartoon', 'Cartoon'], ['real', 'Realistic']]} value={draft.face ? 'real' : 'cartoon'} onPick={(v) => set({ face: v === 'real' ? draft.face || FACES[0]!.id : '' })} />}
+        {draft.face ? (
+          <fieldset>
+            <legend>Face</legend>
+            <div className="faces">
+              {FACES.map((f) => (
+                <button key={f.id} type="button" aria-label={f.name} aria-pressed={draft.face === f.id} onClick={() => set({ face: f.id })}><img src={f.image} alt="" loading="lazy" /></button>
+              ))}
+            </div>
+          </fieldset>
+        ) : <>
         <Colors label="Skin" options={SKINS} value={draft.look.skin} onPick={(skin) => look({ skin })} />
         <Pills label="Hair" options={named(HAIRS)} value={draft.look.hair} onPick={(hair) => look({ hair })} />
         <Colors label="Hair color" options={HAIR_COLORS} value={draft.look.hairColor} onPick={(hairColor) => look({ hairColor })} />
         <Pills label="Outfit" options={named(OUTFITS)} value={draft.look.outfit} onPick={(outfit) => look({ outfit })} />
         <Colors label="Outfit color" options={OUTFIT_COLORS} value={draft.look.outfitColor} onPick={(outfitColor) => look({ outfitColor })} />
         <Pills label="Glasses" options={[['no', 'no'], ['yes', 'yes']]} value={draft.look.glasses ? 'yes' : 'no'} onPick={(v) => look({ glasses: v === 'yes' })} />
-        <Colors label="Background" options={BACKDROPS} value={draft.look.backdrop} onPick={(backdrop) => look({ backdrop })} />
+        </>}
+        <Colors label={draft.face ? 'Chat color' : 'Background'} options={BACKDROPS} value={draft.look.backdrop} onPick={(backdrop) => look({ backdrop })} />
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button className="primary" disabled={busy}>{start ? 'Save' : 'Start chatting'}</button>

@@ -8,6 +8,8 @@ interface State {
   /** The server's clock, from the last update. */
   now: number;
   offline: boolean;
+  /** Whether this server is set up for realistic faces. */
+  faces: boolean;
 }
 
 /** Messages can be saved slightly out of order, so each update looks back a little. */
@@ -54,7 +56,7 @@ export async function sync(): Promise<void> {
   const visible = document.visibilityState === 'visible';
   const old = state;
   try {
-    const got = await api<{ now: number; due: boolean; characters: Character[]; messages: Message[] }>('sync', {
+    const got = await api<{ now: number; due: boolean; faces: boolean; characters: Character[]; messages: Message[] }>('sync', {
       since: old?.now ? old.now - OVERLAP : 0,
       visible,
       open: openId,
@@ -67,7 +69,7 @@ export async function sync(): Promise<void> {
       if (!chats[m.characterId]!.some((known) => known.id === m.id)) fresh.set(m.characterId, [...(fresh.get(m.characterId) ?? []), m]);
     }
     for (const [id, list] of fresh) chats[id] = [...chats[id]!, ...list].sort(byTime);
-    change({ characters: got.characters, chats, now: got.now, openId, offline: false });
+    change({ characters: got.characters, chats, now: got.now, faces: got.faces, openId, offline: false });
     if (got.due && !working) {
       // Someone is ready to read or text. Cron would get to it, but this is quicker.
       working = true;
@@ -78,7 +80,7 @@ export async function sync(): Promise<void> {
     }
   } catch {
     if (order !== latest) return;
-    change({ ...(state ?? { characters: [], chats: {}, now: 0 }), openId, offline: true });
+    change({ ...(state ?? { characters: [], chats: {}, now: 0, faces: false }), openId, offline: true });
   }
   if (listeners.size) timer = setTimeout(() => void sync(), document.visibilityState === 'visible' ? VISIBLE_EVERY : HIDDEN_EVERY);
 }
@@ -137,8 +139,14 @@ export async function retry(id: string): Promise<void> {
 }
 
 /** One turn of a video call. Leave out `said` to have them speak first. */
-export async function speak(id: string, signal: AbortSignal, said?: string): Promise<string> {
-  return (await api<{ text: string }>('call', { id, said }, signal)).text;
+export async function speak(id: string, signal: AbortSignal, said?: string): Promise<{ text: string; sound: Uint8Array<ArrayBuffer> | null }> {
+  const { text, audio } = await api<{ text: string; audio: string | null }>('call', { id, said }, signal);
+  return { text, sound: audio ? Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)) : null };
+}
+
+/** A pass that lets this browser show the live face for one call. */
+export async function liveFacePass(id: string, signal: AbortSignal): Promise<string> {
+  return (await api<{ token: string }>('face', { id }, signal)).token;
 }
 
 export async function endCall(id: string, seconds: number): Promise<void> {

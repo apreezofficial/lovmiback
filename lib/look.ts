@@ -8,7 +8,7 @@ export const OUTFIT_COLORS = ['#fdfbf7', '#22202a', '#2f5d8c', '#c4412f', '#e2a7
 export const BACKDROPS = ['#ff9f87', '#8ed6b8', '#9cc4f5', '#f5d274', '#c3b0ee', '#d6a88b'];
 export const VIBES = ['funny', 'calm', 'sarcastic', 'romantic', 'nerdy', 'ambitious', 'artsy', 'sporty', 'dramatic', 'caring', 'mysterious', 'foodie'];
 
-const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
+export const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
 export const randomLook = (): Look => ({
   skin: pick(SKINS),
@@ -29,5 +29,6 @@ export const STARTER: Draft = {
   about: '',
   chattiness: 'normal',
   pitch: 1,
+  face: '',
   look: { skin: SKINS[3]!, hair: 'curls', hairColor: HAIR_COLORS[0]!, outfit: 'hoodie', outfitColor: OUTFIT_COLORS[4]!, glasses: false, backdrop: BACKDROPS[2]! },
 };

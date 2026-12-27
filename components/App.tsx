@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { canNotify, create, open, remove, turnOnNotifications, update, useStore } from '@/lib/store';
+import { unlockSound } from '@/lib/live';
 import { unlockSpeech } from '@/lib/voice';
 import { Avatar } from './Avatar';
 import { Call } from './Call';
@@ -45,10 +46,10 @@ export function App() {
   const people = [...store.characters].sort((a, b) => lastAt(b.id) - lastAt(a.id));
 
   if (view === 'new') {
-    return <Designer onCancel={() => setView('chats')} onSave={async (d) => { await create(d); setView('chats'); }} />;
+    return <Designer faces={store.faces} onCancel={() => setView('chats')} onSave={async (d) => { await create(d); setView('chats'); }} />;
   }
   if (view === 'edit' && current) {
-    return <Designer start={current} onCancel={() => setView('chats')} onSave={async (d) => { await update(current.id, d); setView('chats'); }} onDelete={async () => { await remove(current.id); setView('chats'); }} />;
+    return <Designer faces={store.faces} start={current} onCancel={() => setView('chats')} onSave={async (d) => { await update(current.id, d); setView('chats'); }} onDelete={async () => { await remove(current.id); setView('chats'); }} />;
   }
   if (view === 'call' && current) return <Call character={current} onEnd={() => setView('chats')} />;
   return (
@@ -62,7 +63,7 @@ export function App() {
               return (
                 <li key={c.id}>
                   <button aria-current={c.id === current?.id} onClick={() => open(c.id)}>
-                    <Avatar look={c.look} />
+                    <Avatar who={c} />
                     <span className="info">
                       <strong>{c.name}</strong>
                       <span>{c.typing ? 'typing…' : !last ? 'No messages yet' : last.callSeconds !== null ? `Video call, ${callLength(last.callSeconds)}` : last.text}</span>
@@ -83,7 +84,7 @@ export function App() {
       </nav>
       {current && (
         <Chat key={current.id} character={current} messages={store.chats[current.id] ?? []} now={store.now}
-          onBack={() => open(null)} onEdit={() => setView('edit')} onCall={() => { unlockSpeech(); setView('call'); }} />
+          onBack={() => open(null)} onEdit={() => setView('edit')} onCall={() => { unlockSpeech(); unlockSound(); setView('call'); }} />
       )}
     </main>
   );

@@ -7,6 +7,13 @@ return [
     'model' => 'claude-opus-5-6',
     // Set to true to try the app with scripted replies and no AI.
     'demo' => false,
+    // Realistic faces and voices on calls. Leave these empty to use the cartoon only.
+    // Keys: https://app.simli.com for the face, https://console.deepgram.com for the voice.
+    'simli_api_key' => '',
+    'deepgram_api_key' => '',
+    // How many realistic calls one person can start in a day, and how long the live face stays on.
+    'daily_video_calls' => 5,
+    'video_call_minutes' => 10,
     // The most messages and call turns one person can send in a day.
     'daily_limit' => 300,
     // Where the database is saved. Keep it outside the public folder.

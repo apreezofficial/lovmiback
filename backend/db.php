@@ -46,6 +46,14 @@ function db(): PDO
         COMMIT;
         SQL);
     }
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 2) {
+        $db->exec('BEGIN IMMEDIATE');
+        // Another request may have made the change while this one waited.
+        if ((int) $db->query('PRAGMA user_version')->fetchColumn() < 2) {
+            $db->exec("ALTER TABLE characters ADD COLUMN face TEXT NOT NULL DEFAULT ''; PRAGMA user_version = 2");
+        }
+        $db->exec('COMMIT');
+    }
     return $db;
 }
 

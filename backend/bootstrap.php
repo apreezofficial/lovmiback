@@ -13,6 +13,7 @@ mb_internal_encoding('UTF-8');
 require __DIR__ . '/db.php';
 require __DIR__ . '/character.php';
 require __DIR__ . '/claude.php';
+require __DIR__ . '/face.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/work.php';
 
@@ -25,12 +26,12 @@ final class Problem extends RuntimeException
     }
 }
 
-/** Reads a setting. An environment variable such as LOVMIBACK_MODEL wins over config.php. */
+/** Reads a setting. An environment variable such as LOVMIBACK_MODEL or SIMLI_API_KEY wins over config.php. */
 function config(string $key): mixed
 {
     static $file = null;
     $file ??= (is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : []) + require __DIR__ . '/config.example.php';
-    $env = getenv($key === 'anthropic_api_key' ? 'ANTHROPIC_API_KEY' : 'LOVMIBACK_' . strtoupper($key));
+    $env = getenv((str_ends_with($key, '_api_key') ? '' : 'LOVMIBACK_') . strtoupper($key));
     return $env === false || $env === '' ? ($file[$key] ?? null) : $env;
 }
 

@@ -9,6 +9,10 @@ putenv('LOVMIBACK_DEMO=0');
 putenv('ANTHROPIC_API_KEY=test-key');
 putenv('LOVMIBACK_MODEL=claude-opus-5-6');
 putenv('LOVMIBACK_API_URL=http://127.0.0.1:18765');
+putenv('LOVMIBACK_SIMLI_URL=http://127.0.0.1:18765');
+putenv('LOVMIBACK_DEEPGRAM_URL=http://127.0.0.1:18765');
+putenv('SIMLI_API_KEY=simli-key');
+putenv('DEEPGRAM_API_KEY=deepgram-key');
 putenv("FAKE_DIR=$dir");
 ini_set('error_log', "$dir/errors.log");
 require __DIR__ . '/../backend/bootstrap.php';
@@ -16,7 +20,7 @@ ini_set('error_log', "$dir/errors.log");
 
 $quiet = [['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']];
 $servers = [
-    proc_open([PHP_BINARY, '-S', '127.0.0.1:18765', __DIR__ . '/fake-claude.php'], $quiet, $pipes),
+    proc_open([PHP_BINARY, '-S', '127.0.0.1:18765', __DIR__ . '/fake-services.php'], $quiet, $pipes),
     proc_open([PHP_BINARY, '-S', '127.0.0.1:18766', '-t', __DIR__ . '/../public'], $quiet, $pipes),
 ];
 register_shutdown_function(function () use ($servers, $dir) {
@@ -76,7 +80,7 @@ $row = function () use (&$id) { return one('SELECT * FROM characters WHERE id = 
 $texts = fn () => array_column(run("SELECT text FROM messages WHERE sender = 'them' ORDER BY at, id")->fetchAll(), 'text');
 
 test('rejects bad characters', function () use ($zee) {
-    foreach ([['age' => 17], ['age' => '24'], ['name' => ' '], ['about' => str_repeat('x', 1501)], ['chattiness' => 'x'], ['pitch' => 9], ['look' => ['skin' => 'red;x']], ['vibe' => 'x']] as $bad) {
+    foreach ([['age' => 17], ['age' => '24'], ['name' => ' '], ['about' => str_repeat('x', 1501)], ['chattiness' => 'x'], ['pitch' => 9], ['look' => ['skin' => 'red;x']], ['face' => 'nobody'], ['vibe' => 'x']] as $bad) {
         same(400, call('create', ['character' => $bad + $zee])[0], json_encode($bad));
     }
     same(415, call('create', ['character' => $zee], type: 'text/plain')[0]);
@@ -195,6 +199,39 @@ test('calls talk back and are kept out of unread', function () use (&$cookie, &$
     same(200, call('end', ['id' => $id, 'seconds' => 12], $cookie)[0]);
     $all = call('sync', cookie: $cookie)[1];
     same(12, end($all['messages'])['callSeconds']);
+});
+
+test('realistic calls get a live face and a voice', function () use (&$cookie, &$id, $zee, $dir) {
+    $read = fn (string $name) => json_decode(file_get_contents("$dir/$name.json"), true);
+    run('DELETE FROM hits');
+    claude_says('Hi you.');
+    same(null, call('call', ['id' => $id], $cookie)[1]['audio'], 'cartoon');
+    same(503, call('face', ['id' => $id], $cookie)[0], 'cartoon');
+    $face = json_decode(file_get_contents(__DIR__ . '/../backend/faces.json'), true)[1];
+    same(200, call('update', ['id' => $id, 'character' => ['face' => $face['id']] + $zee], $cookie)[0]);
+    $all = call('sync', cookie: $cookie)[1];
+    same([true, $face['id']], [$all['faces'], $all['characters'][0]['face']]);
+    same('pass-1', call('face', ['id' => $id], $cookie)[1]['token']);
+    same(['faceId' => $face['id'], 'handleSilence' => true, 'maxSessionLength' => 600, 'maxIdleTime' => 120], $read('simli')['body']);
+    same('simli-key', $read('simli')['key']);
+    same(32000, strlen(base64_decode(call('call', ['id' => $id], $cookie)[1]['audio'])));
+    same('Token deepgram-key', $read('deepgram')['key']);
+    same(['text' => 'Hi you.'], $read('deepgram')['body']);
+    same(1, preg_match("/model={$face['voice']}&encoding=linear16&sample_rate=16000&container=none/", $read('deepgram')['uri']));
+    same(1, preg_match('/sexual or suggestive/', array_last(claude_got()['body']['messages'])['content']));
+
+    touch("$dir/deepgram.down");
+    touch("$dir/simli.down");
+    same(['text' => 'Hi you.', 'audio' => null], call('call', ['id' => $id], $cookie)[1], 'still talks without a voice service');
+    same(502, call('face', ['id' => $id], $cookie)[0]);
+    unlink("$dir/simli.down");
+    same([200, 200, 200, 429], array_map(fn () => call('face', ['id' => $id], $cookie)[0], range(1, 4)), 'daily limit');
+});
+
+test('an older database gets the new column', function () use ($dir) {
+    $code = 'require $argv[1]; $d = new PDO("sqlite:" . config("database")); $d->exec("CREATE TABLE characters (id TEXT); INSERT INTO characters VALUES (1); PRAGMA user_version = 1"); echo json_encode(one("SELECT * FROM characters"));';
+    exec("LOVMIBACK_DATABASE=$dir/old.sqlite " . PHP_BINARY . ' -r ' . escapeshellarg($code) . ' ' . escapeshellarg(__DIR__ . '/../backend/bootstrap.php') . ' 2>&1', $out);
+    same('{"id":"1","face":""}', implode($out));
 });
 
 test('limits how fast someone can send', function () use (&$cookie, &$id) {

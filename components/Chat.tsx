@@ -57,7 +57,7 @@ export function Chat({ character: c, messages, now, onBack, onEdit, onCall }: {
     <section className="chat" style={{ '--tint': c.look.backdrop } as React.CSSProperties}>
       <header>
         <button className="back" onClick={onBack} aria-label="Back to chats">←</button>
-        <button className="who" onClick={onEdit} title={`Edit ${c.name}`}><Avatar look={c.look} /><span className="info"><strong>{c.name}</strong><span>{presence(c, now)}</span></span></button>
+        <button className="who" onClick={onEdit} title={`Edit ${c.name}`}><Avatar who={c} /><span className="info"><strong>{c.name}</strong><span>{presence(c, now)}</span></span></button>
         <button className="primary" onClick={onCall}>Video call</button>
       </header>
       <div className="messages" role="log" aria-live="polite">

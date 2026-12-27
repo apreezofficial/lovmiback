@@ -69,6 +69,8 @@ function parse_character(mixed $c): array
     if (!is_array($vibe) || count($vibe) > 8) throw new Problem('Choose up to 8 traits.');
     if (!isset(WAIT[$c['chattiness'] ?? ''])) throw new Problem('Choose how often they text first.');
     if (!in_array($c['pitch'] ?? null, [0.75, 1, 1.0, 1.3], true)) throw new Problem('Choose a voice.');
+    $face = $c['face'] ?? '';
+    if ($face !== '' && (!is_string($face) || !find_face($face))) throw new Problem('That face does not work.');
     $look = [];
     foreach (LOOK_COLORS as $key) {
         $look[$key] = $c['look'][$key] ?? null;
@@ -85,6 +87,7 @@ function parse_character(mixed $c): array
         'chattiness' => $c['chattiness'],
         'pitch' => $c['pitch'],
         'look' => json_encode($look, JSON_THROW_ON_ERROR),
+        'face' => $face,
     ];
 }
 
@@ -134,11 +137,13 @@ function system_prompt(array $c): string
 }
 
 /** Changes on every message, so it goes at the end, after the part Claude can reuse. */
-function mode_note(string $mode, string $timezone): string
+function mode_note(string $mode, string $timezone, bool $realistic = false): string
 {
     $time = "The user's local time is " . local_time(now(), $timezone)->format('l j F, g:i A') . '.';
     return match ($mode) {
-        'call' => "$time You are on a live video call. Your words are read aloud, so answer in one to three natural spoken sentences on one line, with no emoji or abbreviations. If they haven't said anything on this call yet, greet them.",
+        'call' => "$time You are on a live video call. Your words are read aloud, so answer in one to three natural spoken sentences on one line, with no emoji or abbreviations. If they haven't said anything on this call yet, greet them."
+            // The voice only knows English, and Simli doesn't allow suggestive content.
+            . ($realistic ? ' Speak English or Pidgin. Keep the call free of anything sexual or suggestive.' : ''),
         'first' => "$time The user hasn't written anything new. You are texting them on your own. Send one or two short messages: something on your mind, a small story from your day, or a follow-up to something they told you. Don't mention that they were quiet or away.",
         'reply' => "$time You are texting.",
     };

@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import type { Look } from '@/lib/types';
+'use client';
+import { useState, type ReactNode } from 'react';
+import { faceImage } from '@/lib/faces';
+import type { Draft } from '@/lib/types';
 
 const CAP = 'M59 90 C54 54 76 38 100 38 C124 38 146 54 141 90 C136 70 124 62 100 62 C76 62 64 70 59 90Z';
 const PARTED = 'M58 100 C54 60 76 42 104 46 C96 64 76 72 58 100Z M100 46 C128 42 146 62 142 100 C132 76 114 66 100 46Z';
@@ -37,7 +39,11 @@ function neckline(outfit: string, skin: string): ReactNode {
   }
 }
 
-export function Avatar({ look, talking = false, label }: { look: Look; talking?: boolean; label?: string }) {
+export function Avatar({ who: { look, face }, talking = false, label = '' }: { who: Pick<Draft, 'look' | 'face'>; talking?: boolean; label?: string }) {
+  const [broken, setBroken] = useState('');
+  const photo = faceImage(face);
+  // If the picture can't load, the cartoon stands in.
+  if (photo && broken !== face) return <img className="avatar" src={photo} alt={label} onError={() => setBroken(face)} />;
   return (
     <svg className={`avatar${talking ? ' talking' : ''}`} viewBox="0 0 200 220" style={{ background: look.backdrop }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <g fill={look.hairColor} color={look.hairColor}>{hairBack(look.hair)}</g>

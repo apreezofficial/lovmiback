@@ -75,11 +75,12 @@ function sync(array $user, array $body): array
         WHERE c.user_id = ? AND m.at > ? AND m.at <= ? ORDER BY m.at DESC, m.id DESC LIMIT 3000) ORDER BY at, id', [$id, $since, $now])->fetchAll();
     return [
         'now' => $now,
+        'faces' => has_faces(),
         'due' => due($id, 1) !== [],
         'characters' => array_map(fn ($c) => [
             'id' => $c['id'], 'name' => $c['name'], 'age' => $c['age'], 'pronouns' => $c['pronouns'],
             'vibe' => json_decode($c['vibe']), 'about' => $c['about'], 'chattiness' => $c['chattiness'],
-            'pitch' => $c['pitch'], 'look' => json_decode($c['look']), 'unread' => $c['unread'], 'error' => $c['error'],
+            'pitch' => $c['pitch'], 'face' => $c['face'], 'look' => json_decode($c['look']), 'unread' => $c['unread'], 'error' => $c['error'],
             'typing' => $c['busy_until'] > $now || $c['coming'] > 0,
             'onlineAt' => min($c['online_at'], $now), 'readAt' => $c['read_at'],
         ], $rows),
@@ -105,7 +106,7 @@ function answer(string $do, array $body): array
         return ['id' => $columns['id']];
     }
     if (!$user) {
-        if ($do === 'sync') return ['now' => now(), 'due' => false, 'characters' => [], 'messages' => []];
+        if ($do === 'sync') return ['now' => now(), 'faces' => has_faces(), 'due' => false, 'characters' => [], 'messages' => []];
         throw new Problem('Your chats are not on this device.', 401);
     }
 
@@ -160,7 +161,14 @@ function answer(string $do, array $body): array
             set_character($c['id'], ['next_mode' => 'first', 'next_at' => next_text($c['chattiness'], $user['timezone']), 'online_at' => now(), 'read_at' => now(), 'unanswered' => 0, 'error' => '']);
             $words = implode(' ', bubbles(character_says($c, history($c['id']), 'call', $user['timezone'])));
             add_message($c['id'], 'them', $words, now(), spoken: true);
-            return ['text' => $words];
+            $voice = $c['face'] !== '' && has_faces() ? spoken($words, find_face($c['face'])['voice']) : null;
+            return ['text' => $words, 'audio' => $voice === null ? null : base64_encode($voice)];
+
+        case 'face':
+            $c = own_character($user, $body);
+            if ($c['face'] === '' || !has_faces()) throw new Problem('Realistic calls are not set up.', 503);
+            if (!allow("face:{$user['id']}", (int) config('daily_video_calls'), DAY)) throw new Problem('No more live video today.', 429);
+            return ['token' => face_token($c['face'])];
 
         case 'end':
             $c = own_character($user, $body);

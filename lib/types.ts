@@ -19,6 +19,8 @@ export interface Draft {
   about: string;
   chattiness: Chattiness;
   look: Look;
+  /** One of Simli's realistic faces, or empty for the cartoon. */
+  face: string;
   /** Speaking pitch on calls. 1 is normal. */
   pitch: number;
 }

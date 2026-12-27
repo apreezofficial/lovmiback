@@ -66,7 +66,7 @@ function character_says(array $c, array $history, string $mode, string $timezone
     if (end($messages)['role'] !== 'user') $messages[] = ['role' => 'user', 'content' => '(no new message)'];
     $last = array_key_last($messages);
     $messages[$last]['content'] = [['type' => 'text', 'text' => $messages[$last]['content'], 'cache_control' => ['type' => 'ephemeral']]];
-    $messages[] = ['role' => 'system', 'content' => mode_note($mode, $timezone)];
+    $messages[] = ['role' => 'system', 'content' => mode_note($mode, $timezone, $c['face'] !== '')];
     return claude(system_prompt($c), $messages);
 }
 
