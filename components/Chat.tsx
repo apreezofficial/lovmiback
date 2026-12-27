@@ -20,7 +20,9 @@ export function Chat({ character: c, messages, typing, error, onBack, onEdit, on
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
   const shown = messages.filter((m) => !m.spoken);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [shown.length, typing, error]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [shown.length, typing, error]);
 
   const submit = () => {
     const said = text.trim();

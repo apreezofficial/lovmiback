@@ -37,7 +37,7 @@ export function Designer({ start, onSave, onCancel, onDelete }: { start?: Charac
   const [sure, setSure] = useState(false);
   const set = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
   const look = (part: Partial<Look>) => setDraft((d) => ({ ...d, look: { ...d.look, ...part } }));
-  const toggle = (v: string) => set({ vibe: draft.vibe.includes(v) ? draft.vibe.filter((x) => x !== v) : [...draft.vibe, v].slice(-4) });
+  const toggle = (v: string) => setDraft((d) => ({ ...d, vibe: d.vibe.includes(v) ? d.vibe.filter((x) => x !== v) : [...d.vibe, v].slice(-4) }));
 
   return (
     <form className="designer" onSubmit={(e) => { e.preventDefault(); onSave({ ...draft, name: draft.name.trim(), about: draft.about.trim() }); }}>

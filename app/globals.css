@@ -99,7 +99,7 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
 
 .call { position: fixed; inset: 0; overflow: hidden; color: #1c1a22; }
-.call > .avatar { position: absolute; bottom: 0; left: 50%; height: min(88dvh, 125vw); translate: -50% 0; background: none !important; }
+.call > .avatar { position: absolute; bottom: 0; left: 50%; height: min(88dvh, 180vw); translate: -50% 0; background: none !important; }
 .call .head { transform-origin: 100px 150px; animation: sway 6s infinite alternate ease-in-out; }
 @keyframes sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg) translateY(1px); } }
 .call > header { position: absolute; top: 20px; left: 24px; display: grid; font-variant-numeric: tabular-nums; }

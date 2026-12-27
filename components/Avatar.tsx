@@ -58,7 +58,7 @@ export function Avatar({ look, talking = false, label }: { look: Look; talking?:
         <path className="smile" d="M88 126 Q100 136 112 126" fill="none" stroke="#7a2230" strokeWidth="3.5" strokeLinecap="round" />
         <ellipse className="mouth" cx="100" cy="128" rx="9" ry="6.5" fill="#6b1b28" />
         <g fill={look.hairColor} color={look.hairColor}>{hairFront(look.hair)}</g>
-        {look.glasses && <g fill="none" stroke="#1d1a22" strokeWidth="3"><circle cx="83" cy="100" r="14" /><circle cx="117" cy="100" r="14" /><path d="M97 98 Q100 95 103 98 M69 98 L60 95 M131 98 L140 95" /></g>}
+        {look.glasses && <g fill="none" stroke="#1d1a22" strokeWidth="3"><circle cx="83" cy="100" r="14" /><circle cx="117" cy="100" r="14" /><path d={`M97 98 Q100 95 103 98${look.hair === 'hijab' ? '' : ' M69 98 L60 95 M131 98 L140 95'}`} /></g>}
       </g>
     </svg>
   );
