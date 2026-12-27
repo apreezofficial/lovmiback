@@ -1,10 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { BACKDROPS, HAIRS, HAIR_COLORS, OUTFITS, OUTFIT_COLORS, SKINS, STARTER, VIBES, randomLook } from '@/lib/look';
-import type { Character, Look } from '@/lib/types';
+import type { Character, Draft, Look } from '@/lib/types';
 import { Avatar } from './Avatar';
-
-export type Draft = typeof STARTER;
 
 function Pills<T extends string | number>({ label, options, value, onPick }: { label: string; options: [T, string][]; value: T | T[]; onPick: (v: T) => void }) {
   return (
@@ -32,15 +30,28 @@ function Colors({ label, options, value, onPick }: { label: string; options: str
 
 const named = (list: string[]): [string, string][] => list.map((v) => [v, v]);
 
-export function Designer({ start, onSave, onCancel, onDelete }: { start?: Character; onSave: (d: Draft) => void; onCancel: () => void; onDelete?: () => void }) {
+export function Designer({ start, onSave, onCancel, onDelete }: { start?: Character; onSave: (d: Draft) => Promise<void>; onCancel: () => void; onDelete?: () => Promise<void> }) {
   const [draft, setDraft] = useState<Draft>(start ?? STARTER);
   const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const set = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
   const look = (part: Partial<Look>) => setDraft((d) => ({ ...d, look: { ...d.look, ...part } }));
   const toggle = (v: string) => setDraft((d) => ({ ...d, vibe: d.vibe.includes(v) ? d.vibe.filter((x) => x !== v) : [...d.vibe, v].slice(-4) }));
 
+  const save = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await work();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
   return (
-    <form className="designer" onSubmit={(e) => { e.preventDefault(); onSave({ ...draft, name: draft.name.trim(), about: draft.about.trim() }); }}>
+    <form className="designer" onSubmit={(e) => { e.preventDefault(); void save(() => onSave(draft)); }}>
       <div className="preview">
         <Avatar look={draft.look} label="Preview" />
         <button type="button" onClick={() => setDraft((d) => ({ ...d, look: randomLook() }))}>Surprise me</button>
@@ -64,10 +75,11 @@ export function Designer({ start, onSave, onCancel, onDelete }: { start?: Charac
         <Colors label="Outfit color" options={OUTFIT_COLORS} value={draft.look.outfitColor} onPick={(outfitColor) => look({ outfitColor })} />
         <Pills label="Glasses" options={[['no', 'no'], ['yes', 'yes']]} value={draft.look.glasses ? 'yes' : 'no'} onPick={(v) => look({ glasses: v === 'yes' })} />
         <Colors label="Background" options={BACKDROPS} value={draft.look.backdrop} onPick={(backdrop) => look({ backdrop })} />
+        {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
-          <button className="primary">{start ? 'Save' : 'Start chatting'}</button>
+          <button className="primary" disabled={busy}>{start ? 'Save' : 'Start chatting'}</button>
           <button type="button" onClick={onCancel}>Cancel</button>
-          {onDelete && <button type="button" className="danger" onClick={() => (sure ? onDelete() : setSure(true))}>{sure ? 'Delete them and the chat?' : 'Delete'}</button>}
+          {onDelete && <button type="button" className="danger" disabled={busy} onClick={() => (sure ? void save(onDelete) : setSure(true))}>{sure ? 'Delete them and the chat?' : 'Delete'}</button>}
         </div>
       </div>
     </form>

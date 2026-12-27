@@ -1,4 +1,4 @@
-import type { Character, Look } from './types.ts';
+import type { Draft, Look } from './types.ts';
 
 export const SKINS = ['#f6d7c3', '#e8b894', '#cf9566', '#a86b3f', '#7b4a2b', '#4f2f1f'];
 export const HAIRS = ['short', 'fade', 'afro', 'curls', 'long', 'bob', 'braids', 'bun', 'hijab', 'bald'];
@@ -21,7 +21,7 @@ export const randomLook = (): Look => ({
 });
 
 /** The look a page starts with. It is fixed so the server and browser draw the same thing. */
-export const STARTER: Omit<Character, 'id' | 'nextTextAt' | 'unread'> = {
+export const STARTER: Draft = {
   name: '',
   age: 24,
   pronouns: '',

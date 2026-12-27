@@ -2,16 +2,15 @@
   "name": "lovmiback",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22.18" },
   "scripts": {
+    "api": "PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 -t public",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "preview": "PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 -t out",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "php test/run.php"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

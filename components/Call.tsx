@@ -39,14 +39,14 @@ export function Call({ character: c, onEnd }: { character: Character; onEnd: () 
     setCaption(said ?? '');
     setPhase('thinking');
     try {
-      const words = await speak(c.id, said);
+      const words = await speak(c.id, mine.signal, said);
       if (mine.signal.aborted) return;
       setCaption(words);
       setPhase('talking');
       await say(words, c.pitch, mine.signal);
     } catch (e) {
       if (mine.signal.aborted) return;
-      setError(e instanceof TypeError ? 'You seem to be offline.' : (e as Error).message);
+      setError((e as Error).message);
     }
     if (!mine.signal.aborted) void hear();
   }
@@ -88,7 +88,7 @@ export function Call({ character: c, onEnd }: { character: Character; onEnd: () 
 
   const hangUp = () => {
     turn.current?.abort();
-    if (answeredAt.current) endCall(c.id, Math.round((Date.now() - answeredAt.current) / 1000));
+    if (answeredAt.current) void endCall(c.id, Math.round((Date.now() - answeredAt.current) / 1000));
     onEnd();
   };
   const toggleMic = () => {

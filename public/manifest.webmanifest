@@ -1,0 +1,9 @@
+{
+  "name": "lovmiback",
+  "short_name": "lovmiback",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafafb",
+  "theme_color": "#9cc4f5",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

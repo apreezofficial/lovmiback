@@ -10,8 +10,8 @@ export interface Look {
 
 export type Chattiness = 'shy' | 'normal' | 'chatty';
 
-export interface Character {
-  id: string;
+/** What the user designs. */
+export interface Draft {
   name: string;
   age: number;
   pronouns: string;
@@ -21,29 +21,28 @@ export interface Character {
   look: Look;
   /** Speaking pitch on calls. 1 is normal. */
   pitch: number;
-  /** When they will text on their own, in milliseconds since 1970. */
-  nextTextAt: number;
+}
+
+/** Times are in milliseconds since 1970, by the server's clock. */
+export interface Character extends Draft {
+  id: string;
   unread: number;
+  /** Why the last reply failed, or empty. */
+  error: string;
+  typing: boolean;
+  onlineAt: number;
+  /** When they last read the chat. */
+  readAt: number;
 }
 
 export interface Message {
   id: string;
+  characterId: string;
   from: 'me' | 'them';
   text: string;
   at: number;
   /** Said out loud on a video call, so not shown as a text. */
-  spoken?: boolean;
+  spoken: boolean;
   /** Set on the note left in the chat after a call. */
-  callSeconds?: number;
-}
-
-/** `first` means they are texting without being texted. */
-export type Mode = 'reply' | 'first' | 'call';
-
-export interface ChatRequest {
-  character: Pick<Character, 'name' | 'age' | 'pronouns' | 'vibe' | 'about'>;
-  history: Pick<Message, 'from' | 'text'>[];
-  mode: Mode;
-  /** The user's local time in words. */
-  localTime: string;
+  callSeconds: number | null;
 }
