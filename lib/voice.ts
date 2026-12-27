@@ -42,11 +42,14 @@ export function say(text: string, pitch: number, signal: AbortSignal): Promise<v
     const words = new SpeechSynthesisUtterance(text);
     words.lang = navigator.language;
     words.pitch = pitch;
-    words.onend = finish;
-    words.onerror = () => {
+    const showOnly = () => {
       clearTimeout(timer);
       timer = setTimeout(finish, reading);
     };
+    // Some browsers list voices but play nothing, and end far sooner than anyone could speak.
+    const startedAt = Date.now();
+    words.onend = () => (Date.now() - startedAt < text.length * 20 ? showOnly() : finish());
+    words.onerror = showOnly;
     speechSynthesis.speak(words);
   });
 }
